@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Invoice Reader</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- jsPDF and html2canvas for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+
+    <style>
+        /* FONT & COLOR PALETTE from your templates */
+        :root {
+            --bg-beige: #f7f3e8;       /* Soft beige background */
+            --text-dark-brown: #3d2c1d; /* Dark brown for text */
+            --block-rust: #8c5a44;      /* Rust/Terracotta for "Our Work" */
+            --block-olive: #d2d0b7;     /* Muted olive for reviews/cards */
+            
+            --font-heading: 'Playfair Display', serif;
+            --font-body: 'Lato', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background-color: var(--bg-beige);
+            color: var(--text-dark-brown);
+            margin: 0;
+            padding: 0;
+        }
+
+        /* 3. STICKY HEADER (Changes on scroll) */
+        header {
+            position: sticky;
+            top: 0;
+            width: 100%;
+            padding: 20px 40px;
+            box-sizing: border-box;
+            
+            /* The partial transparent "frosted glass" effect */
+            background-color: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            
+            border-bottom: 1px solid rgba(61, 44, 29, 0.1);
+            z-index: 1000;
+        }
+
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        #header-title {
+            font-family: var(--font-heading);
+            font-size: 1.5em;
+            color: var(--text-dark-brown);
+            margin: 0;
+            transition: all 0.3s ease-in-out;
+        }
+
+        nav a {
+            font-family: var(--font-body);
+            text-decoration: none;
+            color: var(--text-dark-brown);
+            font-weight: 700;
+            margin-left: 20px;
+            font-size: 0.9em;
+        }
+
+        /* 4. MAIN PAGE CONTENT */
+        main {
+            padding: 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        section {
+            padding: 60px 0;
+        }
+
+        /* 5. "HOME" SECTION - Template Style */
+        .home-section {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 60px;
+            align-items: center;
+            min-height: 85vh;
+            padding: 60px 0;
+        }
+
+        .home-content {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .home-content h1 {
+            font-family: var(--font-body);
+            font-size: 5.5em;
+            font-weight: 700;
+            line-height: 1.1;
+            margin: 0 0 30px 0;
+            color: var(--text-dark-brown);
+            letter-spacing: -1px;
+        }
+
+        .home-content .subtitle {
+            font-family: var(--font-body);
+            font-size: 1.3em;
+            font-weight: 400;
+            line-height: 1.6;
+            margin: 0 0 20px 0;
+            color: var(--text-dark-brown);
+            opacity: 0.8;
+        }
+
+        .home-content .social-handle {
+            font-family: var(--font-body);
+            font-size: 0.9em;
+            color: var(--text-dark-brown);
+            opacity: 0.6;
+            margin-top: 40px;
+        }
+        
+        /* Device mockups container */
+        .devices-container {
+            position: relative;
+            height: 600px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .device-mockup {
+            position: absolute;
+            border: 8px solid var(--text-dark-brown);
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .device-mockup img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .device-1 {
+            width: 280px;
+            height: 380px;
+            transform: rotate(-8deg) translateX(-20px);
+            z-index: 3;
+        }
+
+        .device-2 {
+            width: 280px;
+            height: 380px;
+            transform: rotate(-5deg) translateX(0px) translateY(30px);
+            z-index: 2;
+        }
+
+        .device-3 {
+            width: 280px;
+            height: 380px;
+            transform: rotate(-2deg) translateX(20px) translateY(60px);
+            z-index: 1;
+        }
+
+        /* Device screen content */
+        .device-screen {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--bg-beige) 0%, #fafaf5 100%);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .device-screen-header {
+            background-color: var(--block-rust);
+            height: 40px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+
+        .device-screen-line {
+            height: 3px;
+            background-color: var(--block-rust);
+            margin-bottom: 8px;
+            border-radius: 2px;
+        }
+
+        .device-screen-line.short {
+            width: 80%;
+        }
+
+        .device-screen-line.medium {
+            width: 90%;
+        }
+
+        /* 6. "HOW IT WORKS" SECTION (Services) */
+        h2.section-title {
+            font-family: var(--font-heading);
+            font-size: 3em;
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+        }
+
+        .service-card {
+            background-color: var(--block-olive);
+            color: var(--text-dark-brown);
+            padding: 30px;
+            border-radius: 12px;
+        }
+
+        .service-card h3 {
+            font-family: var(--font-heading);
+            margin-top: 0;
+        }
+
+        /* 7. "TRY IT NOW" (The 4x5 Uploader) */
+        .uploader-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: center;
+            padding: 40px;
+            background: linear-gradient(135deg, rgba(140, 90, 68, 0.08) 0%, rgba(210, 208, 183, 0.08) 100%);
+            border-radius: 16px;
+            min-height: 500px;
+        }
+
+        .uploader-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .uploader-illustration {
+            width: 100%;
+            max-width: 350px;
+            margin-bottom: 20px;
+        }
+
+        /* The 4x5 Upload Box */
+        .upload-box {
+            aspect-ratio: 4 / 5; /* 4:5 aspect ratio */
+            width: 280px;
+            border: 3px dashed var(--block-rust);
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--bg-beige) 0%, #fafaf5 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            color: var(--text-dark-brown);
+            font-size: 2em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .upload-box:hover::before {
+            left: 100%;
+        }
+
+        .upload-box:hover {
+            background: linear-gradient(135deg, #eee9de 0%, #f5f1e8 100%);
+            border-color: var(--block-olive);
+            transform: scale(1.02);
+            box-shadow: 0 8px 24px rgba(140, 90, 68, 0.15);
+        }
+
+        .upload-box-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        /* Upload options */
+        .upload-options {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .upload-btn {
+            padding: 14px 28px;
+            background-color: var(--block-rust);
+            color: var(--bg-beige);
+            border: none;
+            border-radius: 10px;
+            font-family: var(--font-body);
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(140, 90, 68, 0.2);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .upload-btn:hover {
+            background-color: #7a4d38;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(140, 90, 68, 0.3);
+        }
+
+        .upload-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Illustration SVG styles */
+        .illustration-text {
+            font-family: var(--font-heading);
+            font-size: 1.8em;
+            color: var(--text-dark-brown);
+            margin-bottom: 10px;
+        }
+
+        .illustration-subtitle {
+            font-size: 1em;
+            color: var(--block-rust);
+            font-weight: 700;
+            margin-top: 15px;
+        }
+
+        /* Camera modal */
+        #camera-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .camera-container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 90%;
+            max-height: 90%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #video-preview {
+            max-width: 100%;
+            max-height: 60vh;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .camera-controls {
+            display: flex;
+            gap: 15px;
+        }
+
+        .camera-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-family: var(--font-body);
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 1em;
+        }
+
+        .camera-btn.capture {
+            background-color: var(--block-rust);
+            color: var(--bg-beige);
+        }
+
+        .camera-btn.cancel {
+            background-color: #ccc;
+            color: var(--text-dark-brown);
+        }
+
+        /* Loading indicator */
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .spinner {
+            border: 4px solid var(--block-olive);
+            border-top: 4px solid var(--block-rust);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Preview image */
+        .preview-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        /* 8. "RESULTS" SECTION (Hidden by default) */
+        #results-container {
+            display: none;
+            width: 100%;
+            margin-top: 30px;
+            padding: 20px;
+            box-sizing: border-box;
+            background-color: white;
+            color: var(--text-dark-brown);
+            border-radius: 8px;
+            border: 2px solid #e8ebff;
+        }
+
+        #results-container h3 {
+            font-family: var(--font-heading);
+            margin-top: 0;
+            color: var(--text-dark-brown);
+        }
+
+        #results-container pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #f8f9ff;
+            padding: 15px;
+            border-radius: 5px;
+            color: var(--text-dark-brown);
+        }
+
+        .summary-section {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f8f9ff;
+            border-radius: 8px;
+            border: 1px solid #e8ebff;
+        }
+
+        .summary-section h4 {
+            font-family: var(--font-heading);
+            margin-top: 0;
+            color: var(--text-dark-brown);
+        }
+
+        .summary-item {
+            margin: 10px 0;
+            padding: 8px;
+            background-color: white;
+            border-radius: 5px;
+            color: var(--text-dark-brown);
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+
+        .export-btn {
+            padding: 12px 24px;
+            background-color: #667eea;
+            color: white;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-family: var(--font-body);
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 0.95em;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .export-btn:hover {
+            background-color: #764ba2;
+            border-color: #764ba2;
+            transform: translateY(-2px);
+        }
+
+        /* 9. "FAQs" SECTION */
+        .faq-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+        }
+        
+        .faq-item h3 {
+            font-family: var(--font-heading);
+        }
+
+        /* 10. "REVIEWS" SECTION */
+        .reviews-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .review-card {
+            background-color: var(--block-olive);
+            padding: 25px;
+            border-radius: 12px;
+        }
+        
+        .review-card p {
+            font-style: italic;
+            font-size: 1.1em;
+            margin: 0 0 10px 0;
+        }
+
+        .review-card .author {
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-style: normal;
+        }
+
+        /* 11. "CONTACT/TEAM" SECTION */
+        .contact-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            text-align: center;
+        }
+        
+        .contact-card {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        
+        .contact-card h3 {
+             font-family: var(--font-heading);
+             margin-bottom: 5px;
+        }
+
+        /* Responsive Design for Mobile */
+        @media (max-width: 900px) {
+            .home-section {
+                grid-template-columns: 1fr;
+                gap: 40px;
+            }
+            .home-content h1 {
+                font-size: 3.5em;
+            }
+            .devices-container {
+                height: 400px;
+            }
+            .device-mockup {
+                width: 200px !important;
+                height: 280px !important;
+            }
+            .faq-grid {
+                grid-template-columns: 1fr;
+            }
+            .services-grid, .contact-grid {
+                grid-template-columns: 1fr;
+            }
+            .uploader-section {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <nav>
+            <div id="header-title">Smart Invoice Reader</div>
+            <div>
+                <a href="#home">Home</a>
+                <a href="#how-it-works">How It Works</a>
+                <a href="#try-it">Try It</a>
+                <a href="#team">Team</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+
+        <section id="home" class="home-section">
+            <div class="home-content">
+                <h1>EDIT YOUR<br>INVOICE<br>AS YOU<br>LIKE</h1>
+                <p class="subtitle">Easily tailor your<br>invoice processing to reflect your<br>business needs and workflow.</p>
+                <p class="social-handle">@smartinvoicereader</p>
+            </div>
+            <div class="devices-container">
+                <div class="device-mockup device-1">
+                    <div class="device-screen">
+                        <div class="device-screen-header"></div>
+                        <div class="device-screen-line"></div>
+                        <div class="device-screen-line short"></div>
+                        <div class="device-screen-line medium"></div>
+                        <div class="device-screen-line short"></div>
+                        <div class="device-screen-line" style="margin-top: 20px;"></div>
+                    </div>
+                </div>
+                <div class="device-mockup device-2">
+                    <div class="device-screen">
+                        <div class="device-screen-header"></div>
+                        <div class="device-screen-line"></div>
+                        <div class="device-screen-line short"></div>
+                        <div class="device-screen-line medium"></div>
+                        <div class="device-screen-line short"></div>
+                        <div class="device-screen-line" style="margin-top: 20px;"></div>
+                    </div>
+                </div>
+                <div class="device-mockup device-3">
+                    <div class="device-screen">
+                        <div class="device-screen-header"></div>
+                        <div class="device-screen-line"></div>
+                        <div class="device-screen-line short"></div>
+                        <div class="device-screen-line medium"></div>
+                        <div class="device-screen-line short"></div>
+                        <div class="device-screen-line" style="margin-top: 20px;"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="how-it-works">
+            <h2 class="section-title">How It Works</h2>
+            <div class="services-grid">
+                <div class="service-card">
+                    <h3>1. Capture & Upload</h3>
+                    <p>Simply snap a photo of a paper receipt or upload any PDF invoice. Our system automatically straightens the image and removes noise.</p>
+                </div>
+                <div class="service-card">
+                    <h3>2. Intelligent Extraction</h3>
+                    <p>Our core AI, powered by OpenAI, doesn't just read text—it *understands* the document. It instantly identifies key data like Vendor, Total, Date, and Line Items.</p>
+                </div>
+                <div class="service-card">
+                    <h3>3. Dashboard & Export</h3>
+                    <p>Your data populates a real-time dashboard. Instantly export your structured data to PDF, PNG, or JPG to streamline your bookkeeping.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="try-it">
+            <div class="uploader-section">
+                <div class="uploader-content">
+                    <svg class="uploader-illustration" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Phone -->
+                        <rect x="45" y="40" width="100" height="180" rx="8" fill="#2c2c2c" stroke="var(--text-dark-brown)" stroke-width="2"/>
+                        <rect x="52" y="50" width="86" height="158" rx="4" fill="#1a1a1a"/>
+                        <!-- Screen content -->
+                        <rect x="55" y="55" width="80" height="30" fill="var(--block-rust)" rx="2"/>
+                        <line x1="60" y1="95" x2="130" y2="95" stroke="var(--block-rust)" stroke-width="2"/>
+                        <line x1="60" y1="105" x2="130" y2="105" stroke="var(--block-rust)" stroke-width="1.5" opacity="0.6"/>
+                        <line x1="60" y1="113" x2="125" y2="113" stroke="var(--block-rust)" stroke-width="1.5" opacity="0.6"/>
+                        <!-- Phone hand -->
+                        <ellipse cx="35" cy="100" rx="18" ry="35" fill="#dcc9b6" stroke="var(--text-dark-brown)" stroke-width="1.5"/>
+                        <rect x="25" y="95" width="20" height="25" rx="10" fill="#dcc9b6"/>
+                        
+                        <!-- Paper receipt -->
+                        <rect x="155" y="60" width="90" height="140" rx="4" fill="#f9f7f3" stroke="var(--block-rust)" stroke-width="2"/>
+                        <!-- Receipt lines -->
+                        <line x1="165" y1="75" x2="235" y2="75" stroke="var(--text-dark-brown)" stroke-width="2"/>
+                        <line x1="165" y1="90" x2="235" y2="90" stroke="var(--block-rust)" stroke-width="1.5"/>
+                        <line x1="165" y1="103" x2="230" y2="103" stroke="var(--block-rust)" stroke-width="1.5" opacity="0.7"/>
+                        <line x1="165" y1="115" x2="225" y2="115" stroke="var(--block-rust)" stroke-width="1.5" opacity="0.7"/>
+                        <line x1="165" y1="127" x2="230" y2="127" stroke="var(--block-rust)" stroke-width="1.5" opacity="0.7"/>
+                        <line x1="165" y1="145" x2="235" y2="145" stroke="var(--text-dark-brown)" stroke-width="2.5"/>
+                        <!-- Receipt hand -->
+                        <ellipse cx="265" cy="110" rx="16" ry="32" fill="#dcc9b6" stroke="var(--text-dark-brown)" stroke-width="1.5"/>
+                        <rect x="256" y="105" width="18" height="22" rx="9" fill="#dcc9b6"/>
+                        
+                        <!-- Arrow between them -->
+                        <g stroke="var(--block-rust)" stroke-width="2.5" fill="none">
+                            <line x1="145" y1="120" x2="155" y2="120"/>
+                            <polygon points="155,120 150,115 150,125" fill="var(--block-rust)"/>
+                        </g>
+                        
+                        <!-- Decorative elements -->
+                        <circle cx="100" cy="250" r="3" fill="var(--block-olive)"/>
+                        <circle cx="150" cy="260" r="2" fill="var(--block-rust)"/>
+                        <circle cx="200" cy="255" r="3" fill="var(--block-olive)"/>
+                    </svg>
+                    <div class="illustration-text">Simple & Fast</div>
+                    <div class="illustration-subtitle">Upload or capture your bills instantly</div>
+                </div>
+
+                <div class="uploader-content">
+                    <h2 class="section-title" style="margin-bottom: 40px; font-size: 2.5em;">Try It Now</h2>
+                    
+                    <label for="file-input" class="upload-box">
+                        <div class="upload-box-content">
+                            <span>📄</span>
+                            <span style="font-size: 0.6em; line-height: 1.2;">Click to Upload<br>or Drag & Drop</span>
+                        </div>
+                    </label>
+                    
+                    <input type="file" id="file-input" accept=".png,.jpg,.jpeg,.heic,.heif,.pdf">
+
+                    <div class="upload-options">
+                        <button class="upload-btn" id="camera-btn">📷 Take Photo</button>
+                    </div>
+
+                    <img id="preview-image" class="preview-image" alt="Preview">
+
+                    <div class="loading" id="loading-indicator" style="display: none;">
+                        <div class="spinner"></div>
+                        <p>Processing your invoice with AI...</p>
+                    </div>
+
+                    <div id="results-container">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Camera Modal -->
+        <div id="camera-modal">
+            <div class="camera-container">
+                <video id="video-preview" autoplay playsinline></video>
+                <canvas id="canvas-capture" style="display: none;"></canvas>
+                <div class="camera-controls">
+                    <button class="camera-btn capture" id="capture-btn">Capture Photo</button>
+                    <button class="camera-btn cancel" id="cancel-camera-btn">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <section id="faqs">
+            <h2 class="section-title">FAQs</h2>
+            <div class="faq-grid">
+                <div class="faq-item">
+                    <h3>Why is this better?</h3>
+                    <p>Basic OCR tools just copy text. Our AI understands *context and layout*, just like a human. It knows a number at the top is a date, and a number at the bottom right is a total. This makes it far more accurate.</p>
+                </div>
+                <div class="faq-item">
+                    <h3>What is the tech stack?</h3>
+                    <p>This prototype is built with a **Node.js (Express)** backend for the API, **OpenAI** models for AI processing, and a **JavaScript** frontend. All containerized for scalability.</p>
+                </div>
+                <div class="faq-item">
+                    <h3>Who is the target user?</h3>
+                    <p>Our primary focus is on **freelancers, sole proprietors, and small business owners** who are currently overwhelmed by manual bookkeeping and need a simple, affordable, and powerful automation tool.</p>
+                </div>
+            </div>
+        </section>
+
+
+        <section id="team">
+            <h2 class="section-title">Our Team</h2>
+            <div class="contact-grid">
+                <div class="contact-card">
+                    <h3>Chiranth B V</h3>
+                    <p>Frontend</p>
+                </div>
+                <div class="contact-card">
+                    <h3>G Chinmai</h3>
+                    <p>Backend</p>
+                </div>
+                <div class="contact-card">
+                    <h3>Karthik B M</h3>
+                    <p>Backend</p>
+                </div>
+                <div class="contact-card">
+                    <h3>Badagi Lokamurthy</h3>
+                    <p>AI Engineer</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
